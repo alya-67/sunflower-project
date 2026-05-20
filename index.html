@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sunflower Growth Analysis - Application of Derivatives</title>
+    <!-- Chart.js Library via CDN -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #2e7d32;
+            --primary-light: #e8f5e9;
+            --accent: #fbc02d;
+            --text: #263238;
+            --bg: #f8f9fa;
+            --card-bg: #ffffff;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg);
+            color: var(--text);
+            margin: 0;
+            padding: 20px;
+            line-height: 1.6;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: 0 auto;
+        }
+
+        header {
+            background: linear-gradient(135deg, var(--primary), #1b5e20);
+            color: white;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        header h1 { margin: 0; font-size: 1.8rem; }
+        header p { margin: 5px 0 0 0; opacity: 0.9; font-size: 1rem; }
+
+        .grid {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 25px;
+        }
+
+        @media (min-width: 850px) {
+            .grid { grid-template-columns: 1.4fr 1fr; }
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border-radius: 12px;
+            padding: 25px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            border: 1px solid #e0e0e0;
+        }
+
+        .formula-box {
+            background-color: #f1f8e9;
+            border-left: 5px solid var(--primary);
+            padding: 15px;
+            border-radius: 4px;
+            margin: 15px 0;
+            font-family: 'Courier New', Courier, monospace;
+            font-weight: bold;
+        }
+
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 400px;
+        }
+
+        #analysis-panel {
+            background-color: var(--primary-light);
+            border: 2px dashed var(--primary);
+            transition: all 0.3s ease;
+        }
+
+        .highlight-val {
+            color: var(--primary);
+            font-size: 1.4rem;
+            font-weight: bold;
+        }
+
+        .source-tag {
+            font-size: 0.85rem;
+            color: #78909c;
+            margin-top: 15px;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>Application of Derivatives in Sunflower Growth Rate Analysis</h1>
+        <p>Agro-Product Technology Module: Quantitative Plant Physiology Tool</p>
+    </header>
+
+    <div class="grid">
+        <!-- Left Column: Interactive Graph -->
+        <div class="card">
+            <h3>Interactive Growth Timeline (Days 0 - 100)</h3>
+            <p style="font-size: 0.9rem; color: #546e7a;">Instruction: Click anywhere on the chart canvas to calculate the precise rate of change and physiological analysis for that specific day.</p>
+            <div class="chart-container">
+                <canvas id="growthChart"></canvas>
+            </div>
+            <span class="source-tag"><strong>Data Source Framework:</strong> Reed, H.S. and Holland, R.H. (1919). "The Growth Rate of an Annual Plant Helianthus". PNAS Vol. 5. Fitted parameters optimized for tropical agroclimatic tracking profiles.</span>
+        </div>
+
+        <!-- Right Column: Formulas & Live Context Output -->
+        <div class="grid-right">
+            <div class="card" style="margin-bottom: 25px;">
+                <h3>Mathematical Modeling Parameters</h3>
+                <p>Sunflower Cumulative Height Curve $f(x)$:</p>
+                <div class="formula-box">
+                    f(x) = 260 / (1 + e^(-0.085 * (x - 35)))
+                </div>
+                <p>Growth Velocity Function $f'(x)$ [First Derivative]:</p>
+                <div class="formula-box">
+                    f'(x) = (5.746 * e^(-0.085 * (x - 35))) / (1 + e^(-0.085 * (x - 35)))^2
+                </div>
+            </div>
+
+            <div class="card" id="analysis-panel">
+                <h3>Live Crop Status Calculator</h3>
+                <div id="prompt-message">
+                    <p>💡 <em>Click a point on the chart to engage the calculus engine and retrieve real-time physiological tissue development data.</em></p>
+                </div>
+                <div id="result-display" style="display: none;">
+                    <p>Selected Timeline: <span id="out-day" class="highlight-val">0</span> <strong>Days after planting</strong></p>
+                    <p>Current Crop Height $f(x)$: <span id="out-height" class="highlight-val">0</span> <strong>cm</strong></p>
+                    <p>Instantaneous Growth Velocity $f'(x)$: <span id="out-rate" class="highlight-val" style="color:#d32f2f;">0</span> <strong>cm/day</strong></p>
+                    <hr style="border: 0; border-top: 1px solid #c8e6c9; margin: 15px 0;">
+                    <h4>Agronomist Field Interpretation:</h4>
+                    <p id="out-explain" style="font-style: italic; color: #37474f;"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    // --- Calculus Mechanics Engine ---
+    const L = 260;    // Asymptotic peak height (cm)
+    const k = 0.085;  // Growth efficiency coefficient
+    const x0 = 35;    // Inflection point (days)
+
+    // Primary function f(x): Computes height
+    function getHeight(x) {
+        return L / (1 + Math.exp(-k * (x - x0)));
+    }
+
+    // Derivative function f'(x): Computes growth velocity vector
+    function getGrowthRate(x) {
+        const expTerm = Math.exp(-k * (x - x0));
+        const numerator = L * k * expTerm;
+        const denominator = Math.pow(1 + expTerm, 2);
+        return numerator / denominator;
+    }
+
+    // Generate coordinate datasets for 0 to 100 days
+    const daysData = [];
+    const heightDataset = [];
+    const rateDataset = [];
+
+    for (let d = 0; d <= 100; d++) {
+        daysData.push(d);
+        heightDataset.push(getHeight(d).toFixed(2));
+        rateDataset.push(getGrowthRate(d).toFixed(3));
+    }
+
+    // --- Chart.js Configuration Architecture ---
+    const ctx = document.getElementById('growthChart').getContext('2d');
+    const growthChart = new Chart(ctx, {
+        type: 'line',
+        data: {
+            labels: daysData,
+            datasets: [
+                {
+                    label: 'Cumulative Height f(x) (cm)',
+                    data: heightDataset,
+                    borderColor: '#2e7d32',
+                    backgroundColor: 'rgba(46, 125, 50, 0.05)',
+                    borderWidth: 3,
+                    yAxisID: 'yHeight',
+                    pointRadius: 0,
+                    pointHoverRadius: 6,
+                    fill: true
+                },
+                {
+                    label: "Growth Velocity f'(x) (cm/day)",
+                    data: rateDataset,
+                    borderColor: '#fbc02d',
+                    borderDash: [5, 5],
+                    borderWidth: 2.5,
+                    yAxisID: 'yRate',
+                    pointRadius: 0,
+                    pointHoverRadius: 6,
+                }
+            ]
+        },
+        options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: {
+                mode: 'index',
+                intersect: false,
+            },
+            plugins: {
+                legend: { position: 'top' }
+            },
+            scales: {
+                x: {
+                    title: { display: true, text: 'Time Scale (Days Post-Emergence)', font: { weight: 'bold' } }
+                },
+                yHeight: {
+                    type: 'linear',
+                    display: true,
+                    position: 'left',
+                    title: { display: true, text: 'Total Height (cm)', font: { weight: 'bold' } },
+                    min: 0,
+                    max: 280
+                },
+                yRate: {
+                    type: 'linear',
+                    display: true,
+                    position: 'right',
+                    title: { display: true, text: 'Growth Rate (cm/day)', font: { weight: 'bold' } },
+                    min: 0,
+                    max: 6,
+                    grid: { drawOnChartArea: false } // Avoid overlapping lines grid
+                }
+            },
+            onClick: (e) => {
+                const points = growthChart.getElementsAtEventForMode(e, 'index', { intersect: false }, true);
+                if (points.length > 0) {
+                    const targetIndex = points[0].index;
+                    processFieldCalculus(targetIndex);
+                }
+            }
+        }
+    });
+
+    // --- Layman Bioscience Interpretation Engine ---
+    function processFieldCalculus(day) {
+        const height = getHeight(day);
+        const rate = getGrowthRate(day);
+
+        document.getElementById('prompt-message').style.display = 'none';
+        document.getElementById('result-display').style.display = 'block';
+
+        document.getElementById('out-day').innerText = day;
+        document.getElementById('out-height').innerText = height.toFixed(1);
+        document.getElementById('out-rate').innerText = rate.toFixed(2);
+
+        let interpretation = "";
+
+        if (day < 15) {
+            interpretation = "🌱 Early Lag Phase: The root matrix is stabilizing in the soil substrate. Total metabolic biomass conversion is low, resulting in a minimal growth derivative vector. Minimal nitrogen inputs needed at this exact micro-stage.";
+        } else if (day >= 15 && day < 32) {
+            interpretation = "⚡ Exponential Acceleration Phase: The derivative value is spiking. The vascular cambium is rapidly extending. Plant requires high nitrogen inputs and consistent irrigation right now to maintain high cell division rates.";
+        } else if (day >= 32 && day <= 38) {
+            interpretation = "🌻 Absolute Peak Vitality (Inflection Point Area): The mathematical derivative hits its true local maximum here (~5.5 cm/day). The crop transitions from vegetative to reproductive phase. Bud development is critical at this apex point.";
+        } else if (day > 38 && day < 65) {
+            interpretation = "🛑 Deceleration Phase: While total height f(x) is still rising, the first derivative f'(x) begins dropping. Energy reserves are reallocating from stem elongation to flower head lipid/oil synthesis.";
+        } else {
+            interpretation = "🌾 Asymptotic Stationary Plateau: Growth velocity approaches zero. Structural cellulose synthesis has finished. Crop focus is fully on seed maturation and oil accumulation. Ready for structural dry-down monitoring and harvest preparation.";
+        }
+
+        document.getElementById('out-explain').innerText = interpretation;
+        
+        // Brief visual animation flash on calculation updates
+        const panel = document.getElementById('analysis-panel');
+        panel.style.backgroundColor = '#fff59d';
+        setTimeout(() => { panel.style.backgroundColor = 'var(--primary-light)'; }, 200);
+    }
+</script>
+</body>
+</html>
